@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Luckyone</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+
+<body>
+  <!-- LOGIN -->
+  <div id="login-view" class="login-screen">
+    <div class="login-card">
+      <div class="logo-mark">L</div>
+      <h1>Luckyone</h1>
+      <div class="lang-switch-login">
+        <button type="button" class="lang-btn" id="login-lang-btn">ትግርኛ</button>
+      </div>
+      <div class="seg-toggle">
+        <button type="button" class="seg-btn active" data-role="staff" data-i18n="role_staff">Staff</button>
+        <button type="button" class="seg-btn" data-role="admin" data-i18n="role_admin">Admin</button>
+      </div>
+      <form id="login-form" class="stack">
+        <input type="text" id="login-name" placeholder="Your name (optional)" data-i18n-ph="ph_name_opt"
+          autocomplete="name" />
+        <input type="password" id="login-pin" placeholder="PIN" data-i18n-ph="ph_pin" required
+          autocomplete="current-password" />
+        <div id="login-error" class="msg msg-err hidden"></div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" data-i18n="btn_enter">Enter</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app-view" class="app hidden">
+    <!-- COMPACT TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="top-brand">
+          <span class="mini-logo">L</span>
+          <span class="brand-text">Luckyone</span>
+          <span class="round-pill" id="header-round-badge">Round 1</span>
+        </div>
+        <div class="top-stats">
+          <span class="stat-badge live"><b id="live-participant-count">0</b> <span
+              data-i18n="stat_joined">Joined</span></span>
+          <button type="button" class="lang-btn" id="header-lang-btn" title="Language / ቋንቋ">ትግ</button>
+          <button type="button" class="icon-logout-btn" id="header-logout-btn" title="Logout" aria-label="Logout">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- STAFF DESK -->
+      <section id="tab-staff" class="tab-panel">
+        <details class="card">
+          <summary><strong>+ Upload WhatsApp / imo receipt</strong></summary>
+          <form id="upload-form" class="stack">
+            <label class="field"><span>Channel</span>
+              <select id="u-channel"><option>WhatsApp</option><option>imo</option></select>
+            </label>
+            <label class="field"><span>Customer phone *</span>
+              <input type="tel" id="u-phone" required inputmode="tel" />
+            </label>
+            <label class="field"><span>Customer name</span>
+              <input type="text" id="u-name" />
+            </label>
+            <label class="field"><span>Screenshots *</span>
+              <input type="file" id="u-files" accept="image/*,.pdf" multiple required />
+            </label>
+            <button type="submit" class="btn" id="u-submit">Upload</button>
+          </form>
+        </details>
+
+        <!-- Empty state: NOTHING ELSE SHOWN when 0 receipts -->
+        <div id="desk-empty" class="empty-screen">
+          <div class="empty-icon">✓</div>
+          <h2 data-i18n="empty_title">No receipts waiting</h2>
+          <p data-i18n="empty_sub">New receipts will appear here automatically.</p>
+          <button type="button" class="btn btn-quiet btn-sm" id="refresh-inbox-btn"
+            data-i18n="btn_refresh">Refresh</button>
+        </div>
+
+        <!-- Receipt list -->
+        <div id="desk-list-wrap" class="hidden">
+          <div class="section-bar">
+            <strong><span data-i18n="lbl_waiting">Waiting</span> (<span id="waiting-list-count">0</span>)</strong>
+            <button type="button" class="btn btn-quiet btn-sm" id="refresh-inbox-btn-2"
+              data-i18n="btn_refresh">Refresh</button>
+          </div>
+          <div id="inbox-list" class="receipt-list"></div>
+        </div>
+
+        <!-- ISSUE TICKET FORM (ONLY visible when a receipt is selected!) -->
+        <div id="desk-form-wrap" class="card hidden">
+          <div class="form-head">
+            <button type="button" class="btn btn-quiet btn-sm" id="back-to-list-btn" data-i18n="btn_back">←
+              Back</button>
+            <strong id="form-round-title" data-i18n="title_give_num">Give Lucky Number</strong>
+            <span class="chip chip-ok" id="picker-free-pill">0 free</span>
+          </div>
+
+          <div id="selected-receipt-preview" class="receipt-preview">
+            <img id="preview-img" src="" alt="Receipt" />
+            <div class="preview-info">
+              <strong id="preview-sender"></strong>
+              <p id="preview-caption"></p>
+            </div>
+          </div>
+
+          <form id="record-form" class="stack">
+            <input type="hidden" id="f-inbox-id" />
+
+            <label class="field">
+              <span data-i18n="lbl_round">Round</span>
+              <select id="f-round"></select>
+            </label>
+
+            <div class="row-2">
+              <label class="field">
+                <span data-i18n="lbl_phone">Phone *</span>
+                <input type="tel" id="f-phone" required placeholder="09..." inputmode="tel" />
+              </label>
+              <label class="field">
+                <span data-i18n="lbl_name">Name</span>
+                <input type="text" id="f-name" placeholder="Optional" data-i18n-ph="ph_optional" />
+                <small class="muted">Suggested from the receipt or Telegram profile; please confirm.</small>
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label class="field">
+                <span data-i18n="lbl_bank">Bank</span>
+                <select id="f-bank">
+                  <option value="Telebirr">Telebirr</option>
+                  <option value="Commercial Bank of Ethiopia">CBE</option>
+                  <option value="Awash Bank">Awash</option>
+                  <option value="Dashen Bank">Dashen</option>
+                  <option value="Bank of Abyssinia">BOA</option>
+                  <option value="Other Banks">Other</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="lbl_amount">Amount (ETB) *</span>
+                <input type="number" id="f-amount" required min="1" step="0.01" inputmode="decimal" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span data-i18n="lbl_ref">Transaction No. *</span>
+              <input type="text" id="f-ref" required placeholder="FT..." />
+              <input type="hidden" id="f-bank-sms-id" />
+              <div id="bank-sms-suggestions" class="sms-ref-suggestions hidden" role="listbox"
+                aria-label="Unused bank SMS references"></div>
+            </label>
+
+            <!-- Search-only availability check (NO grid) -->
+            <div class="check-box">
+              <div class="check-row">
+                <input type="search" id="picker-search" placeholder="Check free #..." data-i18n-ph="ph_check_num"
+                  inputmode="numeric" />
+                <button type="button" class="btn btn-soft btn-sm" id="add-searched-btn" data-i18n="btn_add"
+                  disabled>Add</button>
+                <button type="button" class="btn btn-quiet btn-sm" id="pick-random-btn"
+                  data-i18n="btn_random">Random</button>
+              </div>
+              <div id="picker-check-result" class="check-msg hidden"></div>
+            </div>
+
+            <label class="field">
+              <span><span data-i18n="lbl_lucky">Lucky Number(s) *</span> <small id="range-badge"
+                  class="muted"></small></span>
+              <input type="text" id="f-lucky" required placeholder="e.g. 12 or 12, 15" inputmode="numeric" />
+            </label>
+
+            <div id="record-feedback" class="msg hidden"></div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-record-btn"
+              data-i18n="btn_confirm">
+              Confirm &amp; Give Number
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PARTICIPANTS LIST (STAFF & ADMIN) -->
+      <section id="tab-records" class="tab-panel hidden">
+        <div class="card">
+          <div class="section-bar">
+            <input type="search" id="records-search" placeholder="Search phone, name, #, ref..."
+              data-i18n-ph="ph_search" />
+            <button type="button" class="btn btn-quiet btn-sm" id="export-csv-btn">CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="th_round">Round</th>
+                  <th data-i18n="th_phone">Phone</th>
+                  <th data-i18n="th_name">Name</th>
+                  <th data-i18n="th_lucky">Lucky #</th>
+                  <th data-i18n="th_amount">Amount</th>
+                  <th data-i18n="th_ref">Ref</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="records-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN DASHBOARD -->
+      <section id="tab-admin" class="tab-panel hidden">
+        <div class="kpi-grid">
+          <div class="kpi featured">
+            <span>Participants</span>
+            <strong id="kpi-participants">0</strong>
+          </div>
+          <div class="kpi">
+            <span>Total ETB</span>
+            <strong id="kpi-amount">0</strong>
+          </div>
+          <div class="kpi">
+            <span>Numbers Taken</span>
+            <strong id="kpi-numbers">0</strong>
+          </div>
+          <div class="kpi">
+            <span>Waiting</span>
+            <strong id="kpi-pending">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-bar">
+            <strong>By Bank</strong>
+          </div>
+          <div id="bank-breakdown"></div>
+        </div>
+
+        <div class="card section-gap">
+          <div class="section-bar">
+            <strong>Bank SMS Inbox</strong>
+            <button type="button" class="btn btn-quiet btn-sm" id="refresh-bank-sms-btn">Refresh</button>
+          </div>
+          <div id="bank-sms-list" class="sms-list"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN ROUNDS CONFIG -->
+      <section id="tab-rounds" class="tab-panel hidden">
+        <div class="card section-gap">
+          <div class="section-bar">
+            <strong id="round-form-title">New Round</strong>
+            <button type="button" class="btn btn-quiet btn-sm hidden" id="cancel-edit-round-btn">Cancel</button>
+          </div>
+          <form id="round-form" class="stack">
+            <input type="hidden" id="edit-round-id" />
+            <div class="row-2">
+              <label class="field">
+                <span>Round Name</span>
+                <input type="text" id="r-name" required placeholder="e.g. Round 2" />
+              </label>
+              <label class="field">
+                <span>Price (ETB)</span>
+                <input type="number" id="r-price" required min="0" step="0.01" inputmode="decimal" />
+              </label>
+            </div>
+            <div class="row-3">
+              <label class="field">
+                <span>Start #</span>
+                <input type="number" id="r-min" required min="1" inputmode="numeric" />
+              </label>
+              <label class="field">
+                <span>End #</span>
+                <input type="number" id="r-max" required min="1" inputmode="numeric" />
+              </label>
+              <label class="field">
+                <span>Total</span>
+                <input type="number" id="r-total" min="1" inputmode="numeric" />
+              </label>
+            </div>
+            <div id="round-feedback" class="msg hidden"></div>
+            <button type="submit" class="btn btn-primary btn-block" id="round-save-btn">Create &amp; Activate
+              Round</button>
+          </form>
+        </div>
+
+        <div id="rounds-list" class="stack"></div>
+      </section>
+
+      <!-- ADMIN GOOGLE SHEET -->
+      <section id="tab-sheet" class="tab-panel hidden">
+        <div class="card">
+          <div class="section-bar">
+            <strong>Google Sheet</strong>
+            <div class="head-actions">
+              <a id="open-sheet-link" href="#" target="_blank" rel="noopener"
+                class="btn btn-quiet btn-sm hidden">Open</a>
+              <button type="button" class="btn btn-quiet btn-sm" id="refresh-sheet-btn">Refresh</button>
+              <button type="button" class="btn btn-primary btn-sm" id="sheet-sync-btn">Sync All</button>
+            </div>
+          </div>
+          <div id="sheet-message" class="msg hidden"></div>
+          <div class="table-wrap">
+            <table>
+              <thead id="sheet-thead"></thead>
+              <tbody id="sheet-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE-FIRST BOTTOM NAVIGATION -->
+    <nav class="bottom-nav" aria-label="Main">
+      <button type="button" class="nav-btn staff-only active" data-tab="staff">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16M4 12h10M4 17h7" />
+            <path d="M16 15l2 2 4-4" />
+          </svg>
+          <span class="nav-dot hidden" id="nav-wait-badge">0</span>
+        </span>
+        <span class="nav-label" data-i18n="nav_desk">Desk</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="records">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M3 10h18M9 10v10" />
+          </svg>
+        </span>
+        <span class="nav-label" data-i18n="nav_list">List</span>
+      </button>
+      <button type="button" class="nav-btn admin-only hidden" data-tab="admin">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 20V10M12 20V4M6 20v-6" />
+          </svg>
+        </span>
+        <span class="nav-label" data-i18n="nav_stats">Stats</span>
+      </button>
+      <button type="button" class="nav-btn admin-only hidden" data-tab="rounds">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <span class="nav-label" data-i18n="nav_rounds">Rounds</span>
+      </button>
+      <button type="button" class="nav-btn admin-only hidden" data-tab="sheet">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6M8 13h8M8 17h8" />
+          </svg>
+        </span>
+        <span class="nav-label" data-i18n="nav_sheet">Sheet</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- TICKET CARD MODAL -->
+  <div id="ticket-modal" class="modal hidden">
+    <div class="modal-sheet">
+      <div class="section-bar">
+        <strong data-i18n="title_ticket">Ticket Card</strong>
+        <button type="button" class="btn btn-quiet btn-sm" id="ticket-modal-close">✕</button>
+      </div>
+      <canvas id="ticket-canvas" width="760" height="460"></canvas>
+      <div class="ticket-btns">
+        <button type="button" class="btn btn-primary btn-lg btn-block hidden" id="ticket-send-tg-btn"
+          data-i18n="btn_send_tg">Send on Telegram</button>
+        <div class="row-2" style="width:100%;">
+          <button type="button" class="btn btn-dark" id="ticket-download-btn" data-i18n="btn_download">Download</button>
+          <button type="button" class="btn btn-quiet" id="ticket-copy-btn" data-i18n="btn_copy">Copy Text</button>
+        </div>
+      </div>
+      <div id="ticket-tg-feedback" class="msg hidden"></div>
+    </div>
+  </div>
+
+  <!-- REJECT MODAL -->
+  <div id="reject-modal" class="modal hidden">
+    <div class="modal-sheet">
+      <div class="section-bar">
+        <strong data-i18n="title_reject">Reject Receipt</strong>
+        <button type="button" class="btn btn-quiet btn-sm" id="reject-modal-close">✕</button>
+      </div>
+      <form id="reject-form" class="stack">
+        <input type="hidden" id="reject-inbox-id" />
+        <label class="field">
+          <span data-i18n="lbl_reason">Reason</span>
+          <select id="reject-reason">
+            <option value="Fake / Altered Receipt">Fake / Altered Receipt</option>
+            <option value="Less Amount Paid">Less Amount Paid</option>
+            <option value="Duplicate Reference">Duplicate Reference</option>
+            <option value="Unclear Receipt">Unclear Receipt</option>
+            <option value="Wrong Account">Wrong Account</option>
+            <option value="Not Received">Not Received</option>
+          </select>
+        </label>
+        <input type="text" id="reject-note" placeholder="Extra note (optional)" data-i18n-ph="ph_note" />
+        <textarea id="reject-message" rows="3"></textarea>
+        <label class="check-inline">
+          <input type="checkbox" id="reject-notify" checked />
+          <span data-i18n="lbl_send_caution">Send caution to participant on Telegram</span>
+        </label>
+        <div id="reject-feedback" class="msg hidden"></div>
+        <button type="submit" class="btn btn-danger btn-lg btn-block" id="reject-submit-btn"
+          data-i18n="btn_reject_send">Reject &amp; Send Caution</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="lightbox hidden">
+    <button type="button" class="lightbox-close" id="lightbox-close">✕</button>
+    <img id="lightbox-img" src="" alt="Receipt" />
+  </div>
+
+  <div id="toast-container" class="toasts"></div>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+
+</html>
